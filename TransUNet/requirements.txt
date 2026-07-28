@@ -1,0 +1,10 @@
+torch
+torchvision
+numpy
+scipy
+Pillow
+ml_collections
+tensorboardX
+tqdm
+medpy
+SimpleITK

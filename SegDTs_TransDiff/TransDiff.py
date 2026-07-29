@@ -26,7 +26,6 @@ from medpy import metric
 def compute_metrics(pred_bin: np.ndarray, gt_bin: np.ndarray) -> dict:
     """
     Compute segmentation metrics: Dice, IoU, HD95, Accuracy, Precision, Recall, Specificity.
-    Only valid if gt_bin contains foreground pixels.
     """
     pred_bin = pred_bin.astype(bool)
     gt_bin = gt_bin.astype(bool)
@@ -47,10 +46,16 @@ def compute_metrics(pred_bin: np.ndarray, gt_bin: np.ndarray) -> dict:
     rec = tp / (tp + fn + eps)
     spec = tn / (tn + fp + eps)
 
-    try:
-        hd95 = metric.binary.hd95(pred_bin, gt_bin)
-    except:
-        hd95 = float('nan')
+    # Calculate HD95 safely
+    if not pred_bin.any():
+        # GT has lesion, but model predicted nothing: apply maximum distance penalty
+        hd95 = float(max(pred_bin.shape))
+    else:
+        try:
+            from medpy.metric.binary import hd95 as medpy_hd95
+            hd95 = float(medpy_hd95(pred_bin, gt_bin))
+        except Exception:
+            hd95 = float('nan')
 
     return {
         'dice': dice,

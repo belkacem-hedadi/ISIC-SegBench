@@ -7,13 +7,8 @@ from sklearn.metrics import confusion_matrix
 import random
 import sys
 
-# Try to import SimpleITK for HD95; fallback to a manual version if not available
-try:
-    import SimpleITK as sitk
-    HAS_SITK = True
-except ImportError:
-    HAS_SITK = False
-    print("SimpleITK not found. HD95 will be computed using a fallback method.", file=sys.stderr)
+import scipy.ndimage as ndimage
+from scipy.spatial import cKDTree
 
 
 def compute_metrics(gt, pred):
@@ -50,42 +45,37 @@ def get_surface_points(mask):
 
 
 def compute_hd95(gt, pred, spacing=(1.0, 1.0)):
-    """
-    Compute the 95th percentile Hausdorff Distance between two binary masks.
-    Uses SimpleITK if available, otherwise falls back to a manual surface-distance implementation.
-    """
-    if HAS_SITK:
-        try:
-            gt_sitk = sitk.GetImageFromArray(gt.astype(np.uint8))
-            pred_sitk = sitk.GetImageFromArray(pred.astype(np.uint8))
-            gt_sitk.SetSpacing(spacing)
-            pred_sitk.SetSpacing(spacing)
-            hd_filter = sitk.HausdorffDistanceImageFilter()
-            hd_filter.Execute(gt_sitk, pred_sitk)
-            return hd_filter.GetHausdorffDistance()
-        except Exception:
-            # Fall through to manual method
-            pass
+    gt_bin = (gt > 0.5).astype(np.uint8)
+    pred_bin = (pred > 0.5).astype(np.uint8)
 
-    # Manual fallback
-    if np.sum(gt) == 0 or np.sum(pred) == 0:
+    sum_gt = np.sum(gt_bin)
+    sum_pred = np.sum(pred_bin)
+
+    if sum_gt == 0 and sum_pred == 0:
         return 0.0
-    gt_surf = get_surface_points(gt)
-    pred_surf = get_surface_points(pred)
+    if sum_gt == 0 or sum_pred == 0:
+        return float(np.sqrt(gt.shape[0]**2 + gt.shape[1]**2))
+
+    gt_border = gt_bin ^ ndimage.binary_erosion(gt_bin)
+    pred_border = pred_bin ^ ndimage.binary_erosion(pred_bin)
+    
+    # Extract surface points and apply physical spacing
+    gt_surf = np.argwhere(gt_border) * np.array(spacing)
+    pred_surf = np.argwhere(pred_border) * np.array(spacing)
+
     if len(gt_surf) == 0 or len(pred_surf) == 0:
-        return 0.0
+        return float(np.sqrt(gt.shape[0]**2 + gt.shape[1]**2))
 
-    # Directed distances: from GT to pred and vice versa
-    dists = []
-    for pts, other in [(gt_surf, pred_surf), (pred_surf, gt_surf)]:
-        # Compute all pairwise distances (could be optimized, but fine for small 2D)
-        for p in pts:
-            diff = other - p
-            dists.append(np.sqrt(np.min(np.sum(diff * diff, axis=1))))
+    tree_gt = cKDTree(gt_surf)
+    tree_pred = cKDTree(pred_surf)
 
-    if not dists:
-        return 0.0
-    return float(np.percentile(dists, 95))
+    d_pred_to_gt, _ = tree_gt.query(pred_surf)
+    d_gt_to_pred, _ = tree_pred.query(gt_surf)
+
+    p95_pred_to_gt = np.percentile(d_pred_to_gt, 95)
+    p95_gt_to_pred = np.percentile(d_gt_to_pred, 95)
+
+    return float(max(p95_pred_to_gt, p95_gt_to_pred))
 
 
 def load_image_as_binary(path):

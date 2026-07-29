@@ -24,26 +24,34 @@ import warnings
 warnings.filterwarnings("ignore")
 
 # ---------- Helper function for HD95 ----------
-def compute_hd95(pred_mask, gt_mask, spacing=(1,1)):
-    """
-    Compute the 95th percentile Hausdorff distance between two binary masks.
-    Both inputs are 2D numpy arrays (H, W) with values 0 or 1.
-    """
-    if np.sum(pred_mask) == 0 or np.sum(gt_mask) == 0:
-        return float('inf')  # No positive pixels, distance undefined
-    # Distance transform for each mask
-    dist_gt = ndimage.distance_transform_edt(1 - gt_mask, sampling=spacing)
-    dist_pred = ndimage.distance_transform_edt(1 - pred_mask, sampling=spacing)
-    # Directed distances
-    d_pred_to_gt = dist_gt[pred_mask == 1]
-    d_gt_to_pred = dist_pred[gt_mask == 1]
-    # 95th percentile of each direction
-    if len(d_pred_to_gt) == 0 or len(d_gt_to_pred) == 0:
-        return float('inf')
+def compute_hd95(pred_mask, gt_mask, spacing=(1, 1)):
+    pred_bin = (pred_mask > 0.5).astype(np.uint8)
+    gt_bin = (gt_mask > 0.5).astype(np.uint8)
+
+    sum_pred = np.sum(pred_bin)
+    sum_gt = np.sum(gt_bin)
+
+    if sum_pred == 0 and sum_gt == 0:
+        return 0.0
+    if sum_pred == 0 or sum_gt == 0:
+        return float(np.sqrt(pred_bin.shape[0]**2 + pred_bin.shape[1]**2))
+
+    # Extract 1-pixel outer boundaries
+    pred_border = pred_bin ^ ndimage.binary_erosion(pred_bin)
+    gt_border = gt_bin ^ ndimage.binary_erosion(gt_bin)
+
+    # Compute distance transforms to boundary pixels
+    dist_gt = ndimage.distance_transform_edt(1 - gt_border, sampling=spacing)
+    dist_pred = ndimage.distance_transform_edt(1 - pred_border, sampling=spacing)
+
+    # Extract directed distances along edges
+    d_pred_to_gt = dist_gt[pred_border == 1]
+    d_gt_to_pred = dist_pred[gt_border == 1]
+
     p95_pred_to_gt = np.percentile(d_pred_to_gt, 95)
     p95_gt_to_pred = np.percentile(d_gt_to_pred, 95)
-    # Symmetric HD95 = max of the two
-    return max(p95_pred_to_gt, p95_gt_to_pred)
+
+    return float(max(p95_pred_to_gt, p95_gt_to_pred))
 
 # ---------- Bootstrap Evaluation ----------
 def bootstrap_evaluate(model, test_dataset, config, logger, seeds):

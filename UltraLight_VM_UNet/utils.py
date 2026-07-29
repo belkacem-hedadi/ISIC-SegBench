@@ -316,30 +316,41 @@ def cal_params_flops(model, size, logger):
 # Added evaluation metrics
 # =========================
 
-def calculate_hd95(pred, gt, threshold=0.5):
+def calculate_hd95(pred, gt, voxelspacing=None):
     """
-    HD95 (95th percentile Hausdorff distance) for binary masks.
+    Calculate HD95 (95% Hausdorff Distance)
     Requires: pip install medpy
     """
     try:
-        import numpy as _np
-        from medpy.metric.binary import hd95 as _hd95
+        from medpy.metric.binary import hd95
+        import numpy as np
 
-        pred_binary = (pred >= threshold).astype(_np.uint8)
-        gt_binary = (gt >= 0.5).astype(_np.uint8)
+        # 1. Binarize the inputs
+        pred_binary = (pred > 0.5).astype(np.uint8)
+        gt_binary = (gt > 0.5).astype(np.uint8)
 
-        # If either mask is empty, return a large distance value
-        if _np.sum(pred_binary) == 0 or _np.sum(gt_binary) == 0:
-            return float(max(pred.shape))
+        sum_pred = np.sum(pred_binary)
+        sum_gt = np.sum(gt_binary)
 
-        return float(_hd95(pred_binary, gt_binary))
+        # 2. Handle empty masks correctly
+        if sum_pred == 0 and sum_gt == 0:
+            return 0.0  # Perfect match 
+            
+        if sum_pred == 0 or sum_gt == 0:
+            return float(max(pred.shape)) # One empty, one not: apply penalty
+
+        # 3. Calculate actual HD95
+        # Note: If working with 3D medical images, pass voxelspacing (e.g., [1.0, 1.0, 3.0])
+        return hd95(pred_binary, gt_binary, voxelspacing=voxelspacing)
+        
     except ImportError:
-        # Keep it non-crashing if medpy isn't installed
-        print("Warning: medpy not installed, HD95 will not be calculated.")
-        return 0.0
+        import numpy as np
+        print("Warning: medpy not installed, returning NaN")
+        return np.nan  # Do NOT return 0.0 here!
     except Exception as e:
+        import numpy as np
         print(f"Error calculating HD95: {e}")
-        return 0.0
+        return np.nan  # Do NOT return 0.0 here!
 
 
 def calculate_dice(pred, gt, threshold=0.5):

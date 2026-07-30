@@ -500,41 +500,49 @@ def cal_params_flops_macs(model, size, logger=None, input_channels=3):
     }
 
 
-def calculate_hd95(pred, gt, voxelspacing=None):
+def calculate_hd95(pred, gt):
     """
-    Calculate HD95 (95% Hausdorff Distance)
+    Calculate HD95 (95% Hausdorff Distance) for a single 2D image.
     Requires: pip install medpy
     """
     try:
         from medpy.metric.binary import hd95
-        import numpy as np
-
-        # 1. Binarize the inputs
-        pred_binary = (pred > 0.5).astype(np.uint8)
-        gt_binary = (gt > 0.5).astype(np.uint8)
-
-        sum_pred = np.sum(pred_binary)
-        sum_gt = np.sum(gt_binary)
-
-        # 2. Handle empty masks correctly
-        if sum_pred == 0 and sum_gt == 0:
-            return 0.0  # Perfect match 
-            
-        if sum_pred == 0 or sum_gt == 0:
-            return float(max(pred.shape)) # One empty, one not: apply penalty
-
-        # 3. Calculate actual HD95
-        # Note: If working with 3D medical images, pass voxelspacing (e.g., [1.0, 1.0, 3.0])
-        return hd95(pred_binary, gt_binary, voxelspacing=voxelspacing)
-        
     except ImportError:
-        import numpy as np
-        print("Warning: medpy not installed, returning NaN")
-        return np.nan  # Do NOT return 0.0 here!
+        print("Warning: medpy not installed. Returning NaN.")
+        return np.nan
+        
+    try:
+        # 1. Convert to numpy if passed as PyTorch/TF tensors
+        if hasattr(pred, 'cpu'):
+            pred = pred.cpu().detach().numpy()
+        if hasattr(gt, 'cpu'):
+            gt = gt.cpu().detach().numpy()
+            
+        # 2. Squeeze extra dimensions (e.g., [1, H, W] -> [H, W])
+        pred = np.squeeze(pred)
+        gt = np.squeeze(gt)
+        
+        # Ensure we are working with 2D arrays
+        if pred.ndim != 2 or gt.ndim != 2:
+            raise ValueError(f"Expected 2D arrays, got pred shape {pred.shape} and gt shape {gt.shape}")
+
+        # 3. Binarize (using boolean is slightly faster/safer for medpy)
+        pred_binary = pred > 0.5
+        gt_binary = gt > 0.5
+
+        # 4. Handle empty masks
+        if not np.any(pred_binary) or not np.any(gt_binary):
+            # If one is empty, return the image diagonal as the maximum penalty distance
+            # Formula: sqrt(H^2 + W^2)
+            return np.sqrt(pred.shape[0]**2 + pred.shape[1]**2)
+
+        # 5. Calculate HD95
+        return hd95(pred_binary, gt_binary)
+        
     except Exception as e:
-        import numpy as np
         print(f"Error calculating HD95: {e}")
-        return np.nan  # Do NOT return 0.0 here!
+        # Return NaN so errors don't artificially improve your average score (0.0 is perfect)
+        return np.nan
 
 
 def calculate_dice(pred, gt):

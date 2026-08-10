@@ -1,0 +1,3 @@
+# ninja log v6
+0	10372	1773229124741907520	/home/belkacem/Spatial-Mamba/kernels/dwconv2d/build/temp.linux-x86_64-3.10/dwconv2d.o	c492c437b67d7a83
+0	59570	1773229124741907520	/home/belkacem/Spatial-Mamba/kernels/dwconv2d/build/temp.linux-x86_64-3.10/depthwise_fwd/launch.o	a984f4e7631d78f9

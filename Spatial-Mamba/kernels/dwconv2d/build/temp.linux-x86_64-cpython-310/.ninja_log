@@ -1,0 +1,5 @@
+# ninja log v7
+1	8163	1773710434025936432	/home/belkacem/Spatial-Mamba/kernels/dwconv2d/build/temp.linux-x86_64-cpython-310/dwconv2d.o	163809ec16bee2f0
+1	55085	1773710434025936432	/home/belkacem/Spatial-Mamba/kernels/dwconv2d/build/temp.linux-x86_64-cpython-310/depthwise_fwd/launch.o	588dc5149363c5e9
+130	9171	1782213906555322900	/mnt/d/Spatial-Mamba/kernels/dwconv2d/build/temp.linux-x86_64-cpython-310/dwconv2d.o	25eb97dc1d319289
+128	59251	1782213906552323300	/mnt/d/Spatial-Mamba/kernels/dwconv2d/build/temp.linux-x86_64-cpython-310/depthwise_fwd/launch.o	39debf457675f6f1

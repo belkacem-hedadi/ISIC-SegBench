@@ -1,0 +1,17 @@
+setup.py
+csrc/selective_scan/cub_extra.cuh
+csrc/selective_scan/reverse_scan.cuh
+csrc/selective_scan/selective_scan.h
+csrc/selective_scan/selective_scan_common.h
+csrc/selective_scan/static_switch.h
+csrc/selective_scan/uninitialized_copy.cuh
+csrc/selective_scan/cusoflexrh/selective_scan_bwd_kernel_oflex.cuh
+csrc/selective_scan/cusoflexrh/selective_scan_core_bwd.cu
+csrc/selective_scan/cusoflexrh/selective_scan_core_fwd.cu
+csrc/selective_scan/cusoflexrh/selective_scan_fwd_kernel_oflex.cuh
+csrc/selective_scan/cusoflexrh/selective_scan_oflex_rh.cpp
+selective_scan_rh.egg-info/PKG-INFO
+selective_scan_rh.egg-info/SOURCES.txt
+selective_scan_rh.egg-info/dependency_links.txt
+selective_scan_rh.egg-info/requires.txt
+selective_scan_rh.egg-info/top_level.txt

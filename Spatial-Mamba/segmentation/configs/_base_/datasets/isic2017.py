@@ -1,5 +1,5 @@
 # dataset settings
-dataset_type = 'ISIC2018Dataset'          # Kept as is; the class handles the new folder structure
+dataset_type = 'ISIC2017Dataset'          
 data_root = '/mnt/c/Users/Utilisateur/Desktop/ISIC2017'
 crop_size = (256, 256)
 

@@ -1,5 +1,5 @@
 dataset_type = 'CustomDataset'
-data_root = '/mnt/c/Users/Utilisateur/Desktop/ISIC2016'   # CHANGE to your ISIC2016 root
+data_root = '/mnt/c/Users/Utilisateur/Desktop/ISIC2016'    # CHANGE to your ISIC2017 path
 img_norm_cfg = dict(
     mean=[123.675, 116.28, 103.53], std=[58.395, 57.12, 57.375], to_rgb=True)
 crop_size = (256, 256)

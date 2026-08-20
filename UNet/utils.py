@@ -12,15 +12,14 @@ def calculate_model_complexity(model, input_size=(1, 3, 224, 224)):
     dummy_input = torch.randn(input_size).to(DEVICE)
     
     try:
-        # Calculate FLOPs and parameters
-        flops, params = profile(model, inputs=(dummy_input,), verbose=False)
+        # thop.profile returns (MACs, Params), NOT (FLOPs, Params)
+        macs, params = profile(model, inputs=(dummy_input,), verbose=False)
         
-        # FLOPs to GFLOPs, Params to Millions
-        flops_g = flops / 1e9
         params_m = params / 1e6
+        macs_g = macs / 1e9
         
-        # MACs are approximately FLOPs/2 for inference
-        macs_g = flops_g / 2
+        # FLOPs are mathematically ~2x MACs for standard inference
+        flops_g = macs_g * 2
         
         return params_m, flops_g, macs_g
     except Exception as e:

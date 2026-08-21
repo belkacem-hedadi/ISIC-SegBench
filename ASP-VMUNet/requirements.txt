@@ -1,0 +1,16 @@
+torch
+torchvision
+numpy
+scipy
+scikit-learn
+tqdm
+tensorboardX
+timm
+einops
+medpy
+Pillow
+h5py
+thop
+matplotlib
+SimpleITK
+mamba-ssm

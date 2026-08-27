@@ -1,9 +1,8 @@
 """Bootstrap-resampled evaluation, matching bootstrap_test_spatialmamba.py /
 bootstrap_test_mambavision.py: N resampled runs (with replacement) over the test
 set, reporting mean +- std of Dice, IoU, Accuracy, Precision, Recall, Specificity,
-and HD95. The metric math (compute_per_image_metrics / compute_hd95) is adapted
-from bootstrap_test_spatialmamba.py, it's pure numpy/scipy on the predicted and
-ground-truth masks and doesn't depend on mmengine at all.
+and HD95. The metric math is adapted from bootstrap_test_spatialmamba.py, but
+now computes foreground-only Dice and IoU (not averaged over classes).
 """
 import argparse
 import os
@@ -51,38 +50,34 @@ def get_transform():
 
 # ---------- Metric functions ----------
 def compute_per_image_metrics(pred_mask, gt_mask, num_classes=2):
-    """Compute Dice, IoU, Accuracy, Precision, Recall, Specificity, HD95."""
+    """Compute Dice, IoU (foreground only), Accuracy, Precision, Recall, Specificity, HD95."""
     pred_flat = pred_mask.ravel()
     gt_flat = gt_mask.ravel()
     eps = 1e-7
 
     cm = confusion_matrix(gt_flat, pred_flat, labels=range(num_classes))
-    ious, dices = [], []
-    for c in range(num_classes):
-        tp = cm[c, c]
-        fp = cm[:, c].sum() - tp
-        fn = cm[c, :].sum() - tp
-        denom_iou = tp + fp + fn
-        iou = tp / denom_iou if denom_iou > 0 else 0.0
-        denom_dice = 2 * tp + fp + fn
-        dice = 2 * tp / denom_dice if denom_dice > 0 else 0.0
-        ious.append(iou)
-        dices.append(dice)
-    mIoU = np.mean(ious)
-    mDice = np.mean(dices)
-    acc = np.sum(np.diag(cm)) / np.sum(cm)
+    tn, fp, fn, tp = cm.ravel()  # order: [TN, FP, FN, TP]
 
-    tn, fp, fn, tp = cm.ravel()
+    # Foreground Dice
+    denom_dice = 2 * tp + fp + fn
+    dice = (2 * tp) / denom_dice if denom_dice > 0 else 0.0
+
+    # Foreground IoU
+    denom_iou = tp + fp + fn
+    iou = tp / denom_iou if denom_iou > 0 else 0.0
+
+    acc = np.sum(np.diag(cm)) / np.sum(cm)
     precision = (tp + eps) / (tp + fp + eps)
     recall = (tp + eps) / (tp + fn + eps)
     specificity = (tn + eps) / (tn + fp + eps)
+
     pred_bin = (pred_mask == 1).astype(np.uint8)
     gt_bin = (gt_mask == 1).astype(np.uint8)
     hd95_val = compute_hd95(pred_bin, gt_bin)
 
     return {
-        'mDice': mDice,
-        'mIoU': mIoU,
+        'Dice': dice,
+        'IoU': iou,
         'Accuracy': acc,
         'Precision': precision,
         'Recall': recall,
@@ -103,7 +98,6 @@ def compute_hd95(pred_bin, gt_bin):
         pred_mask = pred_bin.astype(bool)
         gt_mask = gt_bin.astype(bool)
 
-        
         sum_pred = np.sum(pred_mask)
         sum_gt = np.sum(gt_mask)
 
@@ -146,8 +140,7 @@ def main():
     model = model.to(device)
     model.eval()
 
-    # Run inference once, reuse the predictions across all bootstrap resamples -
-    # the model doesn't change between resamples, only which images get counted.
+    # Run inference once, reuse the predictions across all bootstrap resamples
     all_preds, all_gts = [], []
     with torch.no_grad():
         for img, mask, image_id in test_dataset:

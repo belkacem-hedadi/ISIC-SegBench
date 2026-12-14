@@ -1,0 +1,13 @@
+torch
+numpy
+scipy
+pandas
+matplotlib
+tqdm
+tensorboard
+medpy
+albumentations
+opencv-python-headless
+timm
+einops
+triton

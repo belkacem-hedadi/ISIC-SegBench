@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+
+data/
+weights_TransDiff_*/
+visualizations_TransDiff_*/
+bootstrap_results_TransDiff_*/
+result_TransDiff_*.tsv
+*.pth
+*.pt
